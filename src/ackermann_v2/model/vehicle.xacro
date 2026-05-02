@@ -1,0 +1,520 @@
+<?xml version="1.0"?>
+
+<robot name="ackermann_steering_vehicle" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="body_length" default="2.0" />
+  <xacro:arg name="body_width" default="1.0" />
+  <xacro:arg name="body_height" default="0.5" />
+  <xacro:arg name="body_density" default="1000.0" />
+  <xacro:arg name="wheel_radius" default="0.3" />
+  <xacro:arg name="wheel_width" default="0.1" />
+  <xacro:arg name="wheel_density" default="1000.0" />
+  <xacro:arg name="max_steering_angle" default="0.6108" />
+  <xacro:arg name="max_steering_angular_velocity" default="1.570796" />
+  <xacro:arg name="max_steering_effort" default="1.0" />
+  <xacro:arg name="max_velocity" default="1.0" />
+  <xacro:arg name="max_effort" default="10.0" />
+  <xacro:arg name="camera_box_size" default="0.1" />
+  <xacro:arg name="camera_stick_size" default="0.2" />
+  <xacro:arg name="camera_height" default="1.5" />
+  <xacro:arg name="camera_pitch" default="0.1" />
+  <xacro:arg name="camera_fov" default="90" />
+  <xacro:arg name="camera_fps" default="30" />
+  <xacro:arg name="image_width" default="640" />
+  <xacro:arg name="image_height" default="480" />
+
+  <xacro:property name="PI" value="3.14159265"/>
+
+  <xacro:property name="body_length" value="$(arg body_length)"/>
+  <xacro:property name="body_width" value="$(arg body_width)"/>
+  <xacro:property name="body_height" value="$(arg body_height)"/>
+  <xacro:property name="body_density" value="$(arg body_density)"/>
+  <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
+  <xacro:property name="wheel_width" value="$(arg wheel_width)"/>
+  <xacro:property name="wheel_density" value="$(arg wheel_density)"/>
+  <xacro:property name="max_steering_angle" value="$(arg max_steering_angle)"/>
+  <xacro:property name="max_steering_angular_velocity" value="$(arg max_steering_angular_velocity)"/>
+  <xacro:property name="max_steering_effort" value="$(arg max_steering_effort)"/>
+  <xacro:property name="max_velocity" value="$(arg max_velocity)"/>
+  <xacro:property name="max_effort" value="$(arg max_effort)"/>
+  <xacro:property name="camera_box_size" value="$(arg camera_box_size)"/>
+  <xacro:property name="camera_stick_size" value="$(arg camera_stick_size)"/>
+  <xacro:property name="camera_height" value="$(arg camera_height)"/>
+  <xacro:property name="camera_pitch" value="$(arg camera_pitch)"/>
+  <xacro:property name="camera_fov" value="$(arg camera_fov)"/>
+  <xacro:property name="camera_fps" value="$(arg camera_fps)"/>
+  <xacro:property name="image_width" value="$(arg image_width)"/>
+  <xacro:property name="image_height" value="$(arg image_height)"/>
+  
+  <xacro:property name="body_mass" value="${body_density * body_length * body_height * body_width}"/>
+  <xacro:property name="body_inertia_x" value="${1.0/12.0 * body_mass * (body_height*body_height + body_width*body_width)}"/>
+  <xacro:property name="body_inertia_y" value="${1.0/12.0 * body_mass * (body_length*body_length + body_height*body_height)}"/>
+  <xacro:property name="body_inertia_z" value="${1.0/12.0 * body_mass * (body_length*body_length + body_width*body_width)}"/>
+  
+  <xacro:property name="wheel_separation" value="${body_width + wheel_width}"/>
+  <xacro:property name="wheel_offset" value="${body_length/2 - wheel_radius}"/>
+  <xacro:property name="wheel_base" value="${2.0 * wheel_offset + 2.0 * wheel_radius}"/> 
+  
+  <xacro:property name="wheel_mass" value="${wheel_density * PI * wheel_radius * wheel_radius * wheel_width}"/>
+  <xacro:property name="wheel_inertia_x" value="${1.0/12.0 * wheel_mass * (3*wheel_radius*wheel_radius + wheel_width*wheel_width)}"/>
+  <xacro:property name="wheel_inertia_y" value="${1.0/12.0 * wheel_mass * (3*wheel_radius*wheel_radius + wheel_width*wheel_width)}"/>
+  <xacro:property name="wheel_inertia_z" value="${1.0/2.0 * wheel_mass * wheel_radius * wheel_radius}"/>
+  <xacro:property name="max_wheel_angular_velocity" value="${max_velocity / wheel_radius}"/>
+
+  <link name="body_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="body_material">
+        <color rgba="0.25 0.25 0.25 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${body_mass}"/>
+      <inertia ixx="${body_inertia_x}" ixy="0.0" ixz="0.0" iyy="${body_inertia_y}" iyz="0" izz="${body_inertia_z}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </inertial>
+  </link>
+
+  <link name="front_left_wheel_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="wheel_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <inertia ixx="${wheel_inertia_x}" ixy="0.0" ixz="0.0" iyy="${wheel_inertia_y}" iyz="0" izz="${wheel_inertia_z}"/>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+    </inertial>
+  </link>
+
+    <link name="front_left_steering_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder length="0.001" radius="0.01"/>
+      </geometry>
+      <material name="wheel_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder length="0.001" radius="0.01"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+    </inertial>
+  </link>
+
+  <link name="front_right_wheel_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="wheel_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <inertia ixx="${wheel_inertia_x}" ixy="0.0" ixz="0.0" iyy="${wheel_inertia_y}" iyz="0" izz="${wheel_inertia_z}"/>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+    </inertial>
+  </link>
+
+  <link name="front_right_steering_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder length="0.001" radius="0.01"/>
+      </geometry>
+      <material name="wheel_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder length="0.001" radius="0.01"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+    </inertial>
+  </link>
+
+  <link name="rear_left_wheel_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="wheel_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <inertia ixx="${wheel_inertia_x}" ixy="0.0" ixz="0.0" iyy="${wheel_inertia_y}" iyz="0" izz="${wheel_inertia_z}"/>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+    </inertial>
+  </link>
+
+  <link name="rear_right_wheel_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="wheel_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <inertia ixx="${wheel_inertia_x}" ixy="0.0" ixz="0.0" iyy="${wheel_inertia_y}" iyz="0" izz="${wheel_inertia_z}"/>
+      <origin xyz="0.0 0.0 0.0" rpy="1.570795 0.0 0.0"/>
+    </inertial>
+  </link>
+
+  <link name="camera_stick_link">
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${camera_stick_size} ${camera_stick_size} ${camera_height}"/>
+      </geometry>
+    </collision>
+
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${camera_stick_size} ${camera_stick_size} ${camera_height}"/>
+      </geometry>
+
+      <material name="camera_stick_material">
+        <color rgba="0.25 0.25 0.25 1.0"/>
+      </material>
+    </visual>
+
+    <inertial>
+      <mass value="1e-5" />
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6" />
+    </inertial>
+  </link>
+
+  <link name="lidar_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.05"/>
+      </geometry>
+      <material name="lidar_material">
+        <color rgba="0.8 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.05"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <mass value="0.1"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0"
+              iyy="1e-4" iyz="0"
+              izz="1e-4"/>
+    </inertial>
+</link>
+
+  <link name="camera_link">
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${camera_box_size} ${camera_box_size} ${camera_box_size}"/>
+      </geometry>
+    </collision>
+
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${camera_box_size} ${camera_box_size} ${camera_box_size}"/>
+      </geometry>
+
+      <material name="camera_material">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+
+    <inertial>
+      <mass value="1e-5" />
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6" />
+    </inertial>
+  </link>
+
+  <joint name="front_left_steering_joint" type="revolute">
+    <origin xyz="${wheel_offset} ${wheel_separation/2} -${wheel_radius/2}" rpy="0 0 0"/>
+    <parent link="body_link"/>
+    <child link="front_left_steering_link"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="${max_steering_effort}" lower="${-max_steering_angle}" upper="${max_steering_angle}" velocity="${max_steering_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <joint name="front_left_wheel_joint" type="continuous">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="front_left_steering_link"/>
+    <child link="front_left_wheel_link"/>
+    <axis xyz="0 1 0"/> 
+    <limit effort="${max_effort}" velocity="${max_wheel_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <joint name="front_right_steering_joint" type="revolute">
+    <origin xyz="${wheel_offset} ${-wheel_separation/2} -${wheel_radius/2}" rpy="0 0 0"/>
+    <parent link="body_link"/>
+    <child link="front_right_steering_link"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="${max_steering_effort}" lower="${-max_steering_angle}" upper="${max_steering_angle}" velocity="${max_steering_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <joint name="front_right_wheel_joint" type="continuous">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="front_right_steering_link"/>
+    <child link="front_right_wheel_link"/>
+    <axis xyz="0 1 0"/> 
+    <limit effort="${max_effort}" velocity="${max_wheel_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <origin xyz="-${wheel_offset} ${wheel_separation/2} -${wheel_radius/2}" rpy="0 0 0"/>
+    <parent link="body_link"/>
+    <child link="rear_left_wheel_link"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="${max_effort}" velocity="${max_wheel_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <origin xyz="-${wheel_offset} ${-wheel_separation/2} -${wheel_radius/2}" rpy="0 0 0"/>
+    <parent link="body_link"/>
+    <child link="rear_right_wheel_link"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="${max_effort}" velocity="${max_wheel_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <joint name="lidar_joint" type="fixed">
+    <origin
+      xyz="${body_length/2 - 0.1} 0 ${body_height}"
+      rpy="0 0 0"/>
+    <parent link="body_link"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <joint name="camera_stick_joint" type="fixed">
+    <origin xyz="${body_length/2 - camera_stick_size/2} ${camera_box_size/2 + camera_stick_size/2} ${camera_height/2}" rpy="0.0 0.0 0.0"/>
+    <parent link="body_link"/>
+    <child link="camera_stick_link"/>
+  </joint>
+
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="0.0 0.0 ${camera_height/2}" rpy="0 ${camera_pitch} 0"/>
+    <parent link="camera_stick_link"/>
+    <child link="camera_link"/>
+  </joint>
+
+
+  <gazebo reference="body_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="front_right_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="front_left_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+    
+  <gazebo reference="rear_right_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="rear_left_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="libignition-gazebo-ackermann-steering-system.so"
+            name="ignition::gazebo::systems::AckermannSteering">
+        <topic>/cmd_vel</topic>
+        <!-- 后轮驱动 -->
+        <left_joint>rear_left_wheel_joint</left_joint>
+        <right_joint>rear_right_wheel_joint</right_joint>
+        <!-- 前轮转向 -->
+        <left_steering_joint>front_left_steering_joint</left_steering_joint>
+        <right_steering_joint>front_right_steering_joint</right_steering_joint>
+
+        <kingpin_width>${wheel_separation}</kingpin_width>
+        <steering_limit>${max_steering_angle}</steering_limit>
+        <wheel_base>${wheel_base}</wheel_base>
+        <wheel_radius>${wheel_radius}</wheel_radius>
+        <min_velocity>-${max_velocity}</min_velocity>
+        <max_velocity>${max_velocity}</max_velocity>
+        <min_acceleration>-3.0</min_acceleration>
+        <max_acceleration>3.0</max_acceleration>
+        <odom_frame>odom</odom_frame>
+        <robot_base_frame>body_link</robot_base_frame>
+    </plugin>
+
+    <plugin filename="libignition-gazebo-odometry-publisher-system.so"
+            name="ignition::gazebo::systems::OdometryPublisher">
+        <odom_frame>odom</odom_frame>
+        <robot_base_frame>body_link</robot_base_frame>
+        <topic>/odom</topic>
+        <left_joint>rear_left_wheel_joint</left_joint>
+        <right_joint>rear_right_wheel_joint</right_joint>
+        <left_joint>front_left_wheel_joint</left_joint>
+        <right_joint>front_right_wheel_joint</right_joint>
+        <left_steering_joint>front_left_steering_joint</left_steering_joint>
+        <right_steering_joint>front_right_steering_joint</right_steering_joint>
+
+
+        <kingpin_width>${wheel_separation}</kingpin_width>
+        <steering_limit>${max_steering_angle}</steering_limit>
+        <wheel_base>${wheel_base}</wheel_base>
+        <publish_tf>true</publish_tf>
+        <odom_publish_frequency>60</odom_publish_frequency>
+        <tf_topic>/tf</tf_topic>
+        <publish_rate>30</publish_rate>
+    </plugin>
+
+    <plugin name="ignition::gazebo::systems::JointStatePublisher"
+            filename="libignition-gazebo-joint-state-publisher-system">
+        <topic>/joint_states</topic>
+        <update_rate>60</update_rate>
+    </plugin>
+
+    <plugin filename="libignition-gazebo-sensors-system.so"
+            name="ignition::gazebo::systems::Sensors">
+        <render_engine>ogre2</render_engine>
+    </plugin>
+  </gazebo>
+
+   <gazebo reference="lidar_link">
+    <sensor name="lidar_sensor" type="gpu_ray">
+      <pose>0 0 0 0 0 0</pose>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159265</min_angle>
+            <max_angle>3.14159265</max_angle>
+          </horizontal>
+        </scan>
+
+        <range>
+          <min>0.12</min>
+          <max>20.0</max>
+          <resolution>0.01</resolution>
+        </range>
+
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </ray>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <topic>/world/default/model/ackermann_steering_vehicle/link/lidar_link/sensor/lidar_sensor/scan</topic>
+    </sensor>
+  </gazebo>
+
+   <gazebo reference="camera_link">
+    <sensor type="camera" name="vehicle_front_camera">
+      <update_rate>${camera_fps}</update_rate>
+      <visualize>true</visualize>
+      <topic>/world/default/model/ackermann_steering_vehicle/link/camera_link/sensor/vehicle_front_camera/image</topic>
+
+      <camera name="head">
+        <horizontal_fov>${camera_fov}</horizontal_fov>
+        <image>
+          <width>${image_width}</width>
+          <height>${image_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.02</near>
+          <far>300</far>
+        </clip>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.007</stddev>
+        </noise>
+      </camera>
+      <gz_frame_id>camera_link</gz_frame_id>
+    </sensor>
+  </gazebo>
+
+</robot>
